@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER_LANCERS: SEQUENCE_MEMORIZER</title>
+    <style>
+        :root {
+            --neon-purple: #bc13fe;
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff41;
+            --neon-red: #ff3131;
+            --dark-bg: #050505;
+            --glow: 0 0 10px rgba(188, 19, 254, 0.4);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            text-transform: uppercase;
+        }
+
+        /* Scanline effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            border: 2px solid var(--neon-blue);
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--neon-blue);
+            padding-bottom: 10px;
+        }
+
+        h1 { color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); margin: 0; font-size: 1.8rem; }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: #111;
+            border: 1px solid #333;
+            cursor: pointer;
+            color: #666;
+            transition: 0.3s;
+        }
+
+        .tab.active {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: inset 0 0 10px rgba(0, 255, 65, 0.2);
+        }
+
+        /* Study View */
+        .mnemonic-box {
+            background: #111;
+            border-left: 4px solid var(--neon-purple);
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .sequence-list {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            gap: 10px;
+        }
+
+        .seq-num { color: var(--neon-purple); font-weight: bold; padding: 10px 0; border-bottom: 1px solid #222; }
+        .seq-name { padding: 10px 0; border-bottom: 1px solid #222; letter-spacing: 2px; }
+
+        /* Training View */
+        .training-zone {
+            text-align: center;
+        }
+
+        .step-indicator {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--neon-blue);
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tactic-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: #aaa;
+            padding: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            text-transform: uppercase;
+        }
+
+        .tactic-btn:hover {
+            border-color: var(--neon-blue);
+            color: #fff;
+        }
+
+        .tactic-btn.correct {
+            background: var(--neon-green);
+            color: #000;
+            border-color: var(--neon-green);
+            pointer-events: none;
+        }
+
+        .tactic-btn.wrong {
+            background: var(--neon-red);
+            color: #fff;
+            border-color: var(--neon-red);
+        }
+
+        .hidden { display: none; }
+
+        .success-msg {
+            color: var(--neon-green);
+            font-size: 1.5rem;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .highlight { color: var(--neon-purple); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>[ TACTICAL_ORDER_SEQUENCE ]</h1>
+        <div style="font-size: 0.7rem; color: #555; margin-top: 5px;">ADVERSARY BEHAVIOR RETENTION SYSTEM</div>
+    </header>
+
+    <div class="nav-tabs">
+        <div class="tab active" onclick="showTab('study')" id="tab-study">1. ENCODE (STUDY)</div>
+        <div class="tab" onclick="showTab('train')" id="tab-train">2. RETRIEVE (TRAIN)</div>
+    </div>
+
+    <!-- STUDY TAB -->
+    <div id="view-study">
+        <div class="mnemonic-box">
+            <span class="highlight">MNEMONIC DEVICE:</span><br>
+            "<strong>R</strong>eally <strong>R</strong>ich <strong>I</strong>nterns <strong>E</strong>at <strong>P</strong>izza <strong>P</strong>lus <strong>D</strong>essert. 
+            <strong>C</strong>onstantly <strong>D</strong>evouring <strong>L</strong>arge <strong>C</strong>ookies, 
+            <strong>C</strong>akes, <strong>E</strong>xtra <strong>I</strong>cing."
+        </div>
+
+        <div class="sequence-list" id="study-list">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- TRAINING TAB -->
+    <div id="view-train" class="hidden">
+        <div class="training-zone">
+            <div class="step-indicator">
+                CLICK THE <span id="current-step-num">1</span>st TACTIC: <br>
+                <span id="target-hint" style="font-size: 0.8rem; color: #555;">(START THE KILL CHAIN)</span>
+            </div>
+            
+            <div class="button-grid" id="button-grid">
+                <!-- Shuffled buttons here -->
+            </div>
+
+            <div id="success-msg" class="success-msg">
+                SEQUENCE COMPLETE. <br> ADVERSARY NEUTRALIZED.
+                <br>
+                <button onclick="startTraining()" style="margin-top:20px; background:none; border:1px solid var(--neon-green); color:var(--neon-green); padding:10px; cursor:pointer;">RESTART SEQUENCE</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const tactics = [
+        "Reconnaissance",
+        "Resource Development",
+        "Initial Access",
+        "Execution",
+        "Persistence",
+        "Privilege Escalation",
+        "Defense Evasion",
+        "Credential Access",
+        "Discovery",
+        "Lateral Movement",
+        "Collection",
+        "Command and Control",
+        "Exfiltration",
+        "Impact"
+    ];
+
+    let currentStep = 0;
+
+    function init() {
+        const list = document.getElementById('study-list');
+        tactics.forEach((t, i) => {
+            list.innerHTML += `
+                <div class="seq-num">${i + 1}</div>
+                <div class="seq-name">${t}</div>
+            `;
+        });
+    }
+
+    function showTab(tab) {
+        document.getElementById('view-study').classList.add('hidden');
+        document.getElementById('view-train').classList.add('hidden');
+        document.getElementById('tab-study').classList.remove('active');
+        document.getElementById('tab-train').classList.remove('active');
+
+        if(tab === 'study') {
+            document.getElementById('view-study').classList.remove('hidden');
+            document.getElementById('tab-study').classList.add('active');
+        } else {
+            document.getElementById('view-train').classList.remove('hidden');
+            document.getElementById('tab-train').classList.add('active');
+            startTraining();
+        }
+    }
+
+    function startTraining() {
+        currentStep = 0;
+        document.getElementById('success-msg').style.display = 'none';
+        document.getElementById('button-grid').classList.remove('hidden');
+        updateIndicator();
+        renderButtons();
+    }
+
+    function updateIndicator() {
+        document.getElementById('current-step-num').innerText = currentStep + 1;
+        if (currentStep >= tactics.length) {
+            document.getElementById('button-grid').classList.add('hidden');
+            document.getElementById('success-msg').style.display = 'block';
+        }
+    }
+
+    function renderButtons() {
+        const grid = document.getElementById('button-grid');
+        grid.innerHTML = '';
+        
+        // Create shuffled array of indices
+        let indices = tactics.map((_, i) => i);
+        indices = indices.sort(() => Math.random() - 0.5);
+
+        indices.forEach(idx => {
+            const btn = document.createElement('button');
+            btn.className = 'tactic-btn';
+            btn.innerText = tactics[idx];
+            btn.onclick = () => handleGuess(idx, btn);
+            grid.appendChild(btn);
+        });
+    }
+
+    function handleGuess(idx, btn) {
+        if (idx === currentStep) {
+            btn.classList.add('correct');
+            currentStep++;
+            updateIndicator();
+        } else {
+            btn.classList.add('wrong');
+            setTimeout(() => {
+                btn.classList.remove('wrong');
+            }, 500);
+        }
+    }
+
+    init();
+</script>
+
+</body>
+</html>
